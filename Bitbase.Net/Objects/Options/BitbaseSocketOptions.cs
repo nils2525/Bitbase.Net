@@ -27,4 +27,17 @@ public sealed class BitbaseSocketOptions : SocketExchangeOptions<BitbaseEnvironm
         SocketIndividualSubscriptionCombineTarget = 90;
         MaxConcurrentResubscriptionsPerSocket = 1;
     }
+
+    /// <summary>
+    /// Copies the client settings into the target while keeping its spot and futures options independent.
+    /// </summary>
+    internal BitbaseSocketOptions Set(BitbaseSocketOptions target)
+    {
+        base.Set(target);
+        target.SocketIndividualSubscriptionCombineTarget = SocketIndividualSubscriptionCombineTarget;
+        target.ConnectDelayAfterRateLimited = ConnectDelayAfterRateLimited;
+        SpotOptions.Set(target.SpotOptions);
+        FuturesOptions.Set(target.FuturesOptions);
+        return target;
+    }
 }

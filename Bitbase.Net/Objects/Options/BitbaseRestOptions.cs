@@ -16,4 +16,14 @@ public sealed class BitbaseRestOptions : RestExchangeOptions<BitbaseEnvironment,
     /// Uses the live gateway by default.
     /// </summary>
     public BitbaseRestOptions() => Environment = BitbaseEnvironment.Live;
+
+    /// <summary>
+    /// Copies the client settings into the target while keeping its market options independent.
+    /// </summary>
+    internal BitbaseRestOptions Set(BitbaseRestOptions target)
+    {
+        base.Set(target);
+        MarketOptions.Set(target.MarketOptions);
+        return target;
+    }
 }
