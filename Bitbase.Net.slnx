@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Bitbase.Net/Bitbase.Net.csproj" />
+  <Project Path="Bitbase.Net.UnitTests/Bitbase.Net.UnitTests.csproj" />
+</Solution>
