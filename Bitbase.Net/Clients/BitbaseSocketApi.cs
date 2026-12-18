@@ -19,12 +19,15 @@ namespace Bitbase.Net.Clients;
 /// </summary>
 internal abstract class BitbaseSocketApi : SocketApiClient<BitbaseEnvironment, BitbaseCredentials>
 {
+    private readonly string _userAgent;
+
     /// <summary>
     /// Starts heartbeat supervision for every connection.
     /// </summary>
-    protected BitbaseSocketApi(ILoggerFactory? logger, string address, BitbaseSocketOptions options, SocketApiOptions apiOptions)
+    protected BitbaseSocketApi(BitbaseSocketClient baseClient, ILoggerFactory? logger, string address, BitbaseSocketOptions options, SocketApiOptions apiOptions)
         : base(logger, BitbaseExchange.ExchangeName, address, options, apiOptions)
     {
+        _userAgent = BitbaseExchange.GetUserAgent(baseClient);
         MaxIndividualSubscriptionsPerConnection = 90;
         RegisterPeriodicQuery("Ping", TimeSpan.FromSeconds(10), static _ => new BitbasePingQuery(),
             static (connection, result) =>
@@ -36,6 +39,14 @@ internal abstract class BitbaseSocketApi : SocketApiClient<BitbaseEnvironment, B
 
     /// <inheritdoc />
     protected override IMessageSerializer CreateSerializer() => new SystemTextJsonMessageSerializer(BitbaseExchange.SerializerOptions);
+
+    /// <inheritdoc />
+    protected override WebSocketParameters GetWebSocketParameters(string address)
+    {
+        var parameters = base.GetWebSocketParameters(address);
+        parameters.Headers["User-Agent"] = _userAgent;
+        return parameters;
+    }
 
     /// <summary>
     /// Subscribes without a symbol filter to a native bulk stream.

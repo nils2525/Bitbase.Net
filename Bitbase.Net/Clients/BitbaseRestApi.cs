@@ -26,9 +26,11 @@ internal sealed class BitbaseRestApi : RestApiClient<BitbaseEnvironment, Bitbase
     /// <summary>
     /// Initializes a public REST session.
     /// </summary>
-    internal BitbaseRestApi(ILoggerFactory? logger, HttpClient? http, BitbaseRestOptions options)
+    internal BitbaseRestApi(BitbaseRestClient baseClient, ILoggerFactory? logger, HttpClient? http, BitbaseRestOptions options)
         : base(logger, BitbaseExchange.ExchangeName, http, options.Environment.RestAddress, options, options.MarketOptions)
-    { }
+    {
+        StandardRequestHeaders["User-Agent"] = BitbaseExchange.GetUserAgent(baseClient);
+    }
 
     private async Task<HttpResult<T>> GetAsync<T>(string path, string? symbol, CancellationToken ct) where T : class
     {

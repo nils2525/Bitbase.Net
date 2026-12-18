@@ -29,7 +29,7 @@ public sealed class BitbaseSocketClient : BaseSocketClient<BitbaseEnvironment, B
         : base(logger, BitbaseExchange.ExchangeName)
     {
         Initialize(options.Value);
-        SpotApi = AddApiClient(new BitbaseSpotSocketApi(logger, options.Value));
-        FuturesApi = AddApiClient(new BitbaseFuturesSocketApi(logger, options.Value));
+        SpotApi = AddApiClient(new BitbaseSpotSocketApi(this, logger, options.Value));
+        FuturesApi = AddApiClient(new BitbaseFuturesSocketApi(this, logger, options.Value));
     }
 }

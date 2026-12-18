@@ -1,4 +1,5 @@
 using Bitbase.Net.Converters;
+using CryptoExchange.Net.Clients;
 using CryptoExchange.Net.Converters;
 using CryptoExchange.Net.Converters.SystemTextJson;
 using CryptoExchange.Net.Objects;
@@ -51,6 +52,12 @@ public static class BitbaseExchange
     /// </summary>
     internal static JsonSerializerOptions SerializerOptions { get; } =
         CryptoExchange.Net.Converters.SystemTextJson.SerializerOptions.WithConverters(JsonSerializerContextCache.GetOrCreate<BitbaseJsonContext>());
+
+    /// <summary>
+    /// Identifies the running CryptoExchange.Net version on REST requests and WebSocket handshakes.
+    /// </summary>
+    internal static string GetUserAgent(BaseClient baseClient)
+        => "CryptoExchange.Net/" + baseClient.CryptoExchangeLibVersion;
 
     /// <summary>
     /// Formats a spot or perpetual market identifier.

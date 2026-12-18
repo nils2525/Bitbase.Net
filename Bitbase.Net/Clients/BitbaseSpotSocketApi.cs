@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace Bitbase.Net.Clients;
 
 /// <inheritdoc />
-internal sealed class BitbaseSpotSocketApi(ILoggerFactory? logger, BitbaseSocketOptions options)
-    : BitbaseSocketApi(logger, options.Environment.SpotAddress, options, options.SpotOptions), IBitbaseSpotSocketApi
+internal sealed class BitbaseSpotSocketApi(BitbaseSocketClient baseClient, ILoggerFactory? logger, BitbaseSocketOptions options)
+    : BitbaseSocketApi(baseClient, logger, options.Environment.SpotAddress, options, options.SpotOptions), IBitbaseSpotSocketApi
 {
     /// <inheritdoc />
     public Task<WebSocketResult<UpdateSubscription>> SubscribeToTickerUpdatesAsync(Action<DataEvent<BitbaseSpotTicker[]>> handler, CancellationToken ct = default)

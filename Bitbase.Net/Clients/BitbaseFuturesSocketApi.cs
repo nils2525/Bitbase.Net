@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace Bitbase.Net.Clients;
 
 /// <inheritdoc />
-internal sealed class BitbaseFuturesSocketApi(ILoggerFactory? logger, BitbaseSocketOptions options)
-    : BitbaseSocketApi(logger, options.Environment.FuturesAddress, options, options.FuturesOptions), IBitbaseFuturesSocketApi
+internal sealed class BitbaseFuturesSocketApi(BitbaseSocketClient baseClient, ILoggerFactory? logger, BitbaseSocketOptions options)
+    : BitbaseSocketApi(baseClient, logger, options.Environment.FuturesAddress, options, options.FuturesOptions), IBitbaseFuturesSocketApi
 {
     /// <inheritdoc />
     public Task<WebSocketResult<UpdateSubscription>> SubscribeToAggregateUpdatesAsync(Action<DataEvent<BitbaseFuturesAggregate[]>> handler, CancellationToken ct = default)

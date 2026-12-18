@@ -26,6 +26,6 @@ public sealed class BitbaseRestClient : BaseRestClient<BitbaseEnvironment, Bitba
         : base(logger, BitbaseExchange.ExchangeName)
     {
         Initialize(options.Value);
-        MarketApi = AddApiClient(new BitbaseRestApi(logger, http, options.Value));
+        MarketApi = AddApiClient(new BitbaseRestApi(this, logger, http, options.Value));
     }
 }

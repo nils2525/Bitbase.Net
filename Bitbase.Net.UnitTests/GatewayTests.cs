@@ -16,6 +16,20 @@ namespace Bitbase.Net.UnitTests;
 public sealed class GatewayTests
 {
     [TestMethod]
+    public async Task CurrencyCatalog_IdentifiesTheLibraryWithoutChangingSharedHttpClientHeaders_TestAsync()
+    {
+        using var http = new HttpClient(new Gateway("""{"rc":0,"result":{"currencies":[]}}"""));
+        using var client = Client(http, "catalog");
+
+        var response = await client.MarketApi.GetCurrenciesAsync();
+
+        Assert.IsTrue(response.Success, response.Error?.Message);
+        Assert.AreEqual($"CryptoExchange.Net/{client.CryptoExchangeLibVersion}", response.RequestHeaders?.UserAgent.ToString(),
+            "The public catalog request must identify the running CryptoExchange.Net version.");
+        Assert.IsEmpty(http.DefaultRequestHeaders.UserAgent, "Other users of the HTTP client must keep their own headers.");
+    }
+
+    [TestMethod]
     public async Task TokenBalance_StopsNextRequestOnSameHostAndLeavesOtherHostsAvailable()
     {
         // Synthetic exhausted balance using the public v2 headers observed on 2026-12-16.
