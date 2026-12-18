@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Bitbase.Net.Objects.Models;
 
 /// <summary>
-/// Describes a contract from the public futures catalog.
+/// Describes the configuration returned by the public futures symbol detail endpoint.
 /// </summary>
 public sealed class BitbaseFuturesSymbol
 {
@@ -36,13 +36,13 @@ public sealed class BitbaseFuturesSymbol
     /// [<c>contractType</c>] Distinguishes perpetual and delivery contracts.
     /// </summary>
     [JsonPropertyName("contractType")]
-    public string ContractType { get; init; } = default!;
+    public required string ContractType { get; init; } = default!;
 
     /// <summary>
     /// [<c>productType</c>] Identifies the product category.
     /// </summary>
     [JsonPropertyName("productType")]
-    public string ProductType { get; init; } = default!;
+    public required string ProductType { get; init; } = default!;
 
     /// <summary>
     /// [<c>predictEventType</c>] Names the prediction event type.
@@ -66,7 +66,7 @@ public sealed class BitbaseFuturesSymbol
     /// [<c>underlyingType</c>] Identifies the margin convention.
     /// </summary>
     [JsonPropertyName("underlyingType")]
-    public string UnderlyingType { get; init; } = default!;
+    public required string UnderlyingType { get; init; } = default!;
 
     /// <summary>
     /// [<c>contractSize</c>] Gives the multiplier per contract.
@@ -78,25 +78,25 @@ public sealed class BitbaseFuturesSymbol
     /// [<c>tradeSwitch</c>] Indicates whether trading is enabled.
     /// </summary>
     [JsonPropertyName("tradeSwitch")]
-    public bool TradeSwitch { get; init; }
+    public required bool TradeSwitch { get; init; }
 
     /// <summary>
     /// [<c>openSwitch</c>] Indicates whether new positions may open.
     /// </summary>
     [JsonPropertyName("openSwitch")]
-    public bool OpenSwitch { get; init; }
+    public required bool OpenSwitch { get; init; }
 
     /// <summary>
     /// [<c>isDisplay</c>] Indicates visibility.
     /// </summary>
     [JsonPropertyName("isDisplay")]
-    public bool IsDisplay { get; init; }
+    public required bool IsDisplay { get; init; }
 
     /// <summary>
     /// [<c>isOpenApi</c>] Indicates API order availability.
     /// </summary>
     [JsonPropertyName("isOpenApi")]
-    public bool IsOpenApi { get; init; }
+    public required bool IsOpenApi { get; init; }
 
     /// <summary>
     /// [<c>state</c>] Gives the market status code.
@@ -168,7 +168,7 @@ public sealed class BitbaseFuturesSymbol
     /// [<c>pricePrecision</c>] Specifies decimal places for price.
     /// </summary>
     [JsonPropertyName("pricePrecision")]
-    public int PricePrecision { get; init; }
+    public required int PricePrecision { get; init; }
 
     /// <summary>
     /// [<c>supportOrderType</c>] Lists order types.
@@ -198,7 +198,7 @@ public sealed class BitbaseFuturesSymbol
     /// [<c>minQty</c>] Gives the minimum order size in contracts.
     /// </summary>
     [JsonPropertyName("minQty")]
-    public decimal MinimumQuantity { get; init; }
+    public required decimal MinimumQuantity { get; init; }
 
     /// <summary>
     /// [<c>minNotional</c>] Gives the minimum order value.

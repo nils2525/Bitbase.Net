@@ -1,6 +1,6 @@
 # Bitbase.Net
 
-A .NET 10 client for public spot and linear perpetual market data on [Bitbase](https://www.bitbase.com/). It uses CryptoExchange.Net 13.4.0. All supported methods work without credentials.
+A .NET 10 client for public linear perpetual market data on [Bitbase](https://www.bitbase.com/). It uses CryptoExchange.Net 13.4.0. All supported methods work without credentials.
 
 ## Getting started
 
@@ -15,7 +15,7 @@ if (ticker.Success)
     Console.WriteLine(ticker.Data.LastPrice);
 
 using var socket = new BitbaseSocketClient();
-var subscription = await socket.SpotApi.SubscribeToTradeUpdatesAsync(
+var subscription = await socket.FuturesApi.SubscribeToTradeUpdatesAsync(
     ["btc_usdt", "eth_usdt"],
     update => Console.WriteLine($"{update.Data.Symbol} {update.Data.Price}"));
 
@@ -28,22 +28,21 @@ if (subscription.Success)
 
 For dependency injection, call `services.AddBitbase()` and resolve `IBitbaseRestClient` or `IBitbaseSocketClient`.
 
-## Public data sources
+## Public futures API
 
-| Client | Available data |
+The client uses Bitbase's [v2 public API](https://www.bitbase.com/api-document) and [public WebSocket protocol](https://www.bitbase.com/api-document?doc=v2-ws-public). Spot markets and wallet or transfer networks are outside its scope.
+
+| Method | Data |
 | --- | --- |
-| `MarketApi` | Currency catalog, transfer networks by currency ID, spot pairs, rolling spot tickers, best spot quotes, perpetual contracts and a perpetual quote by symbol |
-| `SpotApi` | All-market tickers, five-level replacement books, individual matches |
-| `FuturesApi` | All-market aggregate prices, rolling volumes and individual matches |
+| `MarketApi.GetFundingRateHistoryAsync` | [Funding records](https://www.bitbase.com/api-document?doc=v2-public-q-funding-rate-record) for one contract or all symbols, up to 200 rows per page |
+| `MarketApi.GetFuturesSymbolAsync` | [Contract configuration](https://www.bitbase.com/api-document?doc=v2-public-symbol-detail), including size and quantity increments, for one symbol |
+| `MarketApi.GetFuturesTickerAsync` | [Quote snapshot](https://www.bitbase.com/api-document?doc=v2-public-q-agg-ticker) for one symbol |
+| `FuturesApi.SubscribeToAggregateUpdatesAsync` | [Aggregate quotes](https://www.bitbase.com/api-document?doc=v2-ws-public-agg-ticker) on `agg_ticker@<symbol>` |
+| `FuturesApi.SubscribeToTradeUpdatesAsync` | [Individual trades](https://www.bitbase.com/api-document?doc=v2-ws-public-trade) on `trade@<symbol>` |
 
-The [v2 futures API](https://www.bitbase.com/api-document) documents the [quote snapshot](https://www.bitbase.com/api-document?doc=v2-public-q-agg-ticker), [WebSocket protocol](https://www.bitbase.com/api-document?doc=v2-ws-public), [matches](https://www.bitbase.com/api-document?doc=v2-ws-public-trade), [aggregate ticker](https://www.bitbase.com/api-document?doc=v2-ws-public-agg-ticker) and [24-hour ticker](https://www.bitbase.com/api-document?doc=v2-ws-public-ticker).
-
-The [spot page](https://www.bitbase.com/trade/btc_usdt), [futures page](https://www.bitbase.com/futures/trade/btc_usdt) and [wallet](https://www.bitbase.com/accounts/assets/wallet/deposit) also use public endpoints on `www.bitbase.com`. The spot and wallet endpoints, full contract catalog and plural WebSocket channels are website interfaces and can change independently of the documented API. The client uses `stream.bitbase.com/public` for spot and `fstream.bitbase.com/ws/market?type=SYMBOL` for perpetuals.
-
-* Spot trades report base quantity. A true buyer-is-maker flag denotes an aggressive sell. Depth messages replace both sides and use an update ID.
-* Perpetual quantities are contract counts. Multiply them by the contract size for a linear contract's base amount. The aggregate stream repeats contract volume in `v`. Use the separate `tickers` stream for quote turnover.
-* Percentage changes are ratios. Multiply by 100 for display. Times use UTC.
-* The client limits spot batches to 45 markets, perpetual batches to 16, and connection sharing to 90 topics. These are conservative operational limits based on public stream checks. A text error without a request ID cannot confirm a subscription.
-* REST requests share a local limit of 10 requests per second per host. Where available, the gateway's reported remaining tokens further restrict requests. A null result with a success code produces `BitbaseExchange.MissingResult`.
+* To discover candidates, omit the symbol in funding history. If `HasNext` is true, pass the last record's string `Id` unchanged as `id` to read older records. Deduplicate the symbols and verify them individually. Newly listed contracts can be absent until their first funding record.
+* Multiply contract quantities by the contract size to get the linear contract's base amount. Both `a` and `v` in the aggregate stream carry contract volume. Neither represents quote turnover. Times use UTC.
+* A subscription accepts up to 16 symbols. The client shares up to 90 topics per connection. Each update refers to one symbol.
+* REST clients share a local limit of six requests per second per host. The server's reported remaining tokens can restrict requests further. A null result with a success code produces `BitbaseExchange.MissingResult`.
 
 Run `dotnet test Bitbase.Net.slnx` to build the library and execute the in-memory gateway tests.

@@ -10,9 +10,6 @@ namespace Bitbase.Net.Clients;
 public sealed class BitbaseSocketClient : BaseSocketClient<BitbaseEnvironment, BitbaseCredentials>, IBitbaseSocketClient
 {
     /// <inheritdoc />
-    public IBitbaseSpotSocketApi SpotApi { get; }
-
-    /// <inheritdoc />
     public IBitbaseFuturesSocketApi FuturesApi { get; }
 
     /// <summary>
@@ -29,7 +26,6 @@ public sealed class BitbaseSocketClient : BaseSocketClient<BitbaseEnvironment, B
         : base(logger, BitbaseExchange.ExchangeName)
     {
         Initialize(options.Value);
-        SpotApi = AddApiClient(new BitbaseSpotSocketApi(this, logger, options.Value));
         FuturesApi = AddApiClient(new BitbaseFuturesSocketApi(this, logger, options.Value));
     }
 }

@@ -26,11 +26,6 @@ public static class BitbaseExchange
     public const string MissingResult = "missing_result";
 
     /// <summary>
-    /// Limits a spot request to a tested batch of symbols.
-    /// </summary>
-    public const int SpotBatchSize = 45;
-
-    /// <summary>
     /// Keeps futures subscription messages short, including for long market names.
     /// </summary>
     public const int FuturesBatchSize = 16;
@@ -41,11 +36,12 @@ public static class BitbaseExchange
     internal static BitbaseRestHeaderRateLimitGuard HeaderLimit { get; } = new();
 
     /// <summary>
-    /// Shares a conservative public request budget across clients for the same host.
+    /// Shares a public request budget across clients for the same host. Leave headroom below the
+    /// gateway's ten tokens per second for in-flight requests and variable arrival times.
     /// </summary>
     public static IRateLimitGate RateLimiter { get; } = new RateLimitGate(ExchangeName)
         .AddGuard(HeaderLimit)
-        .AddGuard(new RateLimitGuard(RateLimitGuard.PerHost, [], 10, TimeSpan.FromSeconds(1), RateLimitWindowType.Sliding));
+        .AddGuard(new RateLimitGuard(RateLimitGuard.PerHost, [], 6, TimeSpan.FromSeconds(1), RateLimitWindowType.Sliding));
 
     /// <summary>
     /// Uses CryptoExchange.Net's numeric string and Unix timestamp converters.
@@ -60,7 +56,7 @@ public static class BitbaseExchange
         => "CryptoExchange.Net/" + baseClient.CryptoExchangeLibVersion;
 
     /// <summary>
-    /// Formats a spot or perpetual market identifier.
+    /// Formats a perpetual market identifier.
     /// </summary>
     public static string FormatSymbol(string baseAsset, string quoteAsset)
         => baseAsset.ToLowerInvariant() + "_" + quoteAsset.ToLowerInvariant();

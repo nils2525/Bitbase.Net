@@ -16,14 +16,21 @@ namespace Bitbase.Net.UnitTests;
 public sealed class GatewayTests
 {
     [TestMethod]
-    public async Task CurrencyCatalog_IdentifiesTheLibraryWithoutChangingSharedHttpClientHeaders_TestAsync()
+    public async Task FundingHistory_PreservesCursorAndIdentifiesLibrary_TestAsync()
     {
-        using var http = new HttpClient(new Gateway("""{"rc":0,"result":{"currencies":[]}}"""));
+        using var http = new HttpClient(new Gateway("""{"returnCode":0,"result":{"hasPrev":true,"hasNext":true,"items":[{"id":"704218528738221824","symbol":"grt_usdt","fundingRate":"0.0001","createdTime":1797600780998,"collectionInternal":28800}]}}"""));
         using var client = Client(http, "catalog");
 
-        var response = await client.MarketApi.GetCurrenciesAsync();
+        var response = await client.MarketApi.GetFundingRateHistoryAsync(id: "704218528738221825");
 
         Assert.IsTrue(response.Success, response.Error?.Message);
+        StringAssert.Contains(response.RequestUrl!, "/openapi/fapi/trade/v2/public/q/funding-rate-record?");
+        StringAssert.Contains(response.RequestUrl!, "id=704218528738221825");
+        StringAssert.Contains(response.RequestUrl!, "direction=NEXT");
+        StringAssert.Contains(response.RequestUrl!, "limit=200");
+        Assert.DoesNotContain("symbol=", response.RequestUrl!);
+        Assert.AreEqual("704218528738221824", response.Data!.Items.Single().Id);
+        Assert.AreEqual(0.0001m, response.Data.Items.Single().FundingRate);
         Assert.AreEqual($"CryptoExchange.Net/{client.CryptoExchangeLibVersion}", response.RequestHeaders?.UserAgent.ToString(),
             "The public catalog request must identify the running CryptoExchange.Net version.");
         Assert.IsEmpty(http.DefaultRequestHeaders.UserAgent, "Other users of the HTTP client must keep their own headers.");
@@ -49,13 +56,13 @@ public sealed class GatewayTests
     }
 
     [TestMethod]
-    public async Task NetworkDetail_SuccessWithoutResult_DoesNotFabricateARoute()
+    public async Task SymbolDetail_SuccessWithoutResult_DoesNotFabricateAContract()
     {
-        // Public currency-v2/7 response observed on 2026-12-17.
-        using var http = new HttpClient(new Gateway("""{"rc":0,"mc":"SUCCESS","ma":[],"result":null}"""));
-        using var client = Client(http, "wallet");
+        // Synthetic empty success envelope from the public futures API.
+        using var http = new HttpClient(new Gateway("""{"returnCode":0,"msgInfo":"success","result":null}"""));
+        using var client = Client(http, "detail");
 
-        var response = await client.MarketApi.GetCurrencyNetworksAsync(7);
+        var response = await client.MarketApi.GetFuturesSymbolAsync("btc_usdt");
 
         Assert.IsFalse(response.Success);
         Assert.AreEqual(BitbaseExchange.MissingResult, response.Error?.ErrorCode);
@@ -64,10 +71,10 @@ public sealed class GatewayTests
     [TestMethod]
     public async Task Subscription_NegativeAcknowledgement_FailsTheEntireBatch()
     {
-        // Synthetic rejection using the spot gateway's correlated acknowledgement shape.
-        var environment = EnvironmentFor("spot");
+        // Synthetic rejection using the futures gateway's correlated acknowledgement shape.
+        var environment = EnvironmentFor("futures");
         using var client = new BitbaseSocketClient(options => options.Environment = environment);
-        var socket = TestHelpers.ConfigureSocketClient(client, environment.SpotAddress);
+        var socket = TestHelpers.ConfigureSocketClient(client, environment.FuturesAddress);
         socket.OnMessageSend += text =>
         {
             using var request = JsonDocument.Parse(text);
@@ -75,14 +82,14 @@ public sealed class GatewayTests
             socket.InvokeMessage(JsonSerializer.Serialize(new { id, code = 400, msg = "Invalid parameter", method = "SUBSCRIBE" }));
         };
 
-        var response = await client.SpotApi.SubscribeToTradeUpdatesAsync(["btc_usdt", "eth_usdt"], _ => { });
+        var response = await client.FuturesApi.SubscribeToTradeUpdatesAsync(["btc_usdt", "eth_usdt"], _ => { });
 
         Assert.IsFalse(response.Success);
         Assert.AreEqual(400, response.Error?.Code);
     }
 
     private static BitbaseEnvironment EnvironmentFor(string host)
-        => new("Replay", $"https://{host}.invalid", "wss://spot.invalid", "wss://futures.invalid");
+        => new("Replay", $"https://{host}.invalid", "wss://futures.invalid");
 
     private static BitbaseRestClient Client(HttpClient http, string host)
         => new(http, null, Options.Create(new BitbaseRestOptions

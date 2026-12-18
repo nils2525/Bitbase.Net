@@ -1,31 +1,12 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Bitbase.Net.Objects.Internal;
 
 /// <summary>
-/// Preserves the native spot and futures response codes.
+/// Preserves the native futures response codes.
 /// </summary>
 internal sealed class BitbaseResponse<T>
 {
-    /// <summary>
-    /// [<c>rc</c>] Gives the spot result code.
-    /// </summary>
-    [JsonPropertyName("rc")]
-    public int? SpotCode { get; init; }
-
-    /// <summary>
-    /// [<c>mc</c>] Gives the spot message code.
-    /// </summary>
-    [JsonPropertyName("mc")]
-    public string? SpotMessage { get; init; }
-
-    /// <summary>
-    /// [<c>ma</c>] Contains optional spot message arguments.
-    /// </summary>
-    [JsonPropertyName("ma")]
-    public JsonElement[]? SpotArguments { get; init; }
-
     /// <summary>
     /// [<c>returnCode</c>] Gives the futures result code.
     /// </summary>

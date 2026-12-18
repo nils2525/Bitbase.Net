@@ -26,7 +26,7 @@ internal sealed class BitbaseAcknowledgement
     public string Message { get; init; } = default!;
 
     /// <summary>
-    /// [<c>method</c>] Echoes the action on spot.
+    /// [<c>method</c>] Gives the action when echoed by the gateway.
     /// </summary>
     [JsonPropertyName("method")]
     public string? Method { get; init; }

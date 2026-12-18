@@ -8,11 +8,6 @@ namespace Bitbase.Net.Objects.Options;
 public sealed class BitbaseSocketOptions : SocketExchangeOptions<BitbaseEnvironment, BitbaseCredentials>
 {
     /// <summary>
-    /// Configures spot streams.
-    /// </summary>
-    public SocketApiOptions SpotOptions { get; } = new();
-
-    /// <summary>
     /// Configures futures streams.
     /// </summary>
     public SocketApiOptions FuturesOptions { get; } = new();
@@ -29,14 +24,13 @@ public sealed class BitbaseSocketOptions : SocketExchangeOptions<BitbaseEnvironm
     }
 
     /// <summary>
-    /// Copies the client settings into the target while keeping its spot and futures options independent.
+    /// Copies the client settings into the target while keeping its futures options independent.
     /// </summary>
     internal BitbaseSocketOptions Set(BitbaseSocketOptions target)
     {
         base.Set(target);
         target.SocketIndividualSubscriptionCombineTarget = SocketIndividualSubscriptionCombineTarget;
         target.ConnectDelayAfterRateLimited = ConnectDelayAfterRateLimited;
-        SpotOptions.Set(target.SpotOptions);
         FuturesOptions.Set(target.FuturesOptions);
         return target;
     }

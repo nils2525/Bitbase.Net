@@ -15,7 +15,7 @@ using System.Net.WebSockets;
 namespace Bitbase.Net.Clients;
 
 /// <summary>
-/// Provides the public socket protocol shared by the spot and futures gateways.
+/// Provides heartbeat and batching for public Bitbase futures streams.
 /// </summary>
 internal abstract class BitbaseSocketApi : SocketApiClient<BitbaseEnvironment, BitbaseCredentials>
 {
@@ -49,22 +49,16 @@ internal abstract class BitbaseSocketApi : SocketApiClient<BitbaseEnvironment, B
     }
 
     /// <summary>
-    /// Subscribes without a symbol filter to a native bulk stream.
-    /// </summary>
-    protected Task<WebSocketResult<UpdateSubscription>> SubscribeAllAsync<T>(string channel, Action<DataEvent<T>> handler, CancellationToken ct)
-        => SubscribeAsync(BaseAddress, new BitbaseSubscription<T>(_logger, channel, null, "", handler, null, null), ct);
-
-    /// <summary>
     /// Subscribes to one batch and routes each update by its native symbol.
     /// </summary>
     protected Task<WebSocketResult<UpdateSubscription>> SubscribeBatchAsync<T>(string channel, IReadOnlyList<string> symbols,
-        int maximum, Action<DataEvent<T>> handler, Func<T, string> symbol, Func<T, DateTime>? timestamp, CancellationToken ct, string suffix = "")
+        int maximum, Action<DataEvent<T>> handler, Func<T, string> symbol, Func<T, DateTime> timestamp, CancellationToken ct)
     {
         if (symbols.Count < 1 || symbols.Count > maximum)
             throw new ArgumentOutOfRangeException(nameof(symbols), $"Expected between 1 and {maximum} symbols.");
 
         var markets = symbols.Select(s => s.ToLowerInvariant()).ToArray();
-        return SubscribeAsync(BaseAddress, new BitbaseSubscription<T>(_logger, channel, markets, suffix, handler, symbol, timestamp), ct);
+        return SubscribeAsync(BaseAddress, new BitbaseSubscription<T>(_logger, channel, markets, handler, symbol, timestamp), ct);
     }
 
     /// <inheritdoc />

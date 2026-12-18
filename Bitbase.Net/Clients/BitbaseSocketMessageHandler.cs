@@ -37,8 +37,7 @@ internal sealed class BitbaseSocketMessageHandler : JsonSocketMessageHandler
     /// </summary>
     internal BitbaseSocketMessageHandler()
     {
-        AddTopicMapping<BitbaseUpdate<BitbaseSpotDepth>>(update => update.Data.Symbol);
-        AddTopicMapping<BitbaseUpdate<BitbaseSpotTrade>>(update => update.Data.Symbol);
+        AddTopicMapping<BitbaseUpdate<BitbaseFuturesAggregate>>(update => update.Data.Symbol);
         AddTopicMapping<BitbaseUpdate<BitbaseFuturesTrade>>(update => update.Data.Symbol);
     }
 

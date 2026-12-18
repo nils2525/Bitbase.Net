@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Description>Public spot and perpetual futures market data for Bitbase.</Description>
+    <Description>Public futures market data for Bitbase.</Description>
     <RepositoryUrl>https://github.com/nils2525/Bitbase.Net</RepositoryUrl>
   </PropertyGroup>
   <ItemGroup>

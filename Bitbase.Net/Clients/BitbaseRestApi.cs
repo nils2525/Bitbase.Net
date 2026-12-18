@@ -32,10 +32,9 @@ internal sealed class BitbaseRestApi : RestApiClient<BitbaseEnvironment, Bitbase
         StandardRequestHeaders["User-Agent"] = BitbaseExchange.GetUserAgent(baseClient);
     }
 
-    private async Task<HttpResult<T>> GetAsync<T>(string path, string? symbol, CancellationToken ct) where T : class
+    private async Task<HttpResult<T>> GetAsync<T>(string path, Parameters parameters, CancellationToken ct) where T : class
     {
         var request = Definitions.GetOrCreate(HttpMethod.Get, BaseAddress, path, BitbaseExchange.RateLimiter);
-        var parameters = symbol == null ? null : new Parameters(ParameterSerializationSettings.Default) { { "symbol", symbol } };
         var response = await SendAsync<BitbaseResponse<T>>(request, parameters, ct).ConfigureAwait(false);
         if (response.ResponseHeaders != null)
             BitbaseExchange.HeaderLimit.Update(request, response.ResponseHeaders);
@@ -43,17 +42,17 @@ internal sealed class BitbaseRestApi : RestApiClient<BitbaseEnvironment, Bitbase
             return HttpResult.Fail<T>(response);
 
         var envelope = response.Data;
-        var resultCode = envelope.SpotCode ?? envelope.FuturesCode;
+        var resultCode = envelope.FuturesCode;
         if (resultCode != 0 || envelope.Error != null)
         {
-            var code = envelope.Error?.Code ?? envelope.SpotMessage ?? resultCode?.ToString() ?? "missing_code";
-            var message = envelope.Error?.Message ?? envelope.FuturesMessage ?? envelope.SpotMessage;
+            var code = envelope.Error?.Code ?? resultCode?.ToString() ?? "missing_code";
+            var message = envelope.Error?.Message ?? envelope.FuturesMessage;
             return HttpResult.Fail<T>(response, new ServerError(code, ErrorInfo.Unknown with { Message = message ?? code }));
         }
 
         if (envelope.Result == null)
             return HttpResult.Fail<T>(response, new ServerError(BitbaseExchange.MissingResult,
-                ErrorInfo.Unknown with { Message = $"Bitbase returned no data for {symbol ?? path}." }));
+                ErrorInfo.Unknown with { Message = $"Bitbase returned no data for {path}." }));
 
         return HttpResult.Ok<T>(response, envelope.Result);
     }
@@ -66,30 +65,30 @@ internal sealed class BitbaseRestApi : RestApiClient<BitbaseEnvironment, Bitbase
         => BitbaseExchange.FormatSymbol(baseAsset, quoteAsset);
 
     /// <inheritdoc />
-    public Task<HttpResult<BitbaseCurrencies>> GetCurrenciesAsync(CancellationToken ct = default)
-        => GetAsync<BitbaseCurrencies>("/sapi/v4/balance/public/currenciesV2", null, ct);
+    public Task<HttpResult<BitbaseFundingRatePage>> GetFundingRateHistoryAsync(string? symbol = null, string? id = null, int limit = 200, CancellationToken ct = default)
+    {
+        if (limit is < 1 or > 200)
+            throw new ArgumentOutOfRangeException(nameof(limit));
+
+        var parameters = new Parameters(ParameterSerializationSettings.Default) { { "limit", limit } };
+        if (symbol != null)
+            parameters.Add("symbol", symbol);
+        if (id != null)
+        {
+            parameters.Add("id", id);
+            parameters.Add("direction", "NEXT");
+        }
+
+        return GetAsync<BitbaseFundingRatePage>("/openapi/fapi/trade/v2/public/q/funding-rate-record", parameters, ct);
+    }
 
     /// <inheritdoc />
-    public Task<HttpResult<BitbaseCurrencyNetworks>> GetCurrencyNetworksAsync(long currencyId, CancellationToken ct = default)
-        => GetAsync<BitbaseCurrencyNetworks>($"/sapi/v4/balance/public/currency-v2/{currencyId}", null, ct);
-
-    /// <inheritdoc />
-    public Task<HttpResult<BitbaseSpotSymbols>> GetSpotSymbolsAsync(CancellationToken ct = default)
-        => GetAsync<BitbaseSpotSymbols>("/sapi/v4/market/public/symbol", null, ct);
-
-    /// <inheritdoc />
-    public Task<HttpResult<BitbaseSpotTicker[]>> GetSpotTickersAsync(CancellationToken ct = default)
-        => GetAsync<BitbaseSpotTicker[]>("/sapi/v4/market/public/ticker/24h", null, ct);
-
-    /// <inheritdoc />
-    public Task<HttpResult<BitbaseBookTicker[]>> GetBookTickersAsync(string? symbol = null, CancellationToken ct = default)
-        => GetAsync<BitbaseBookTicker[]>("/sapi/v4/market/public/ticker/book", symbol, ct);
-
-    /// <inheritdoc />
-    public Task<HttpResult<BitbaseFuturesSymbol[]>> GetFuturesSymbolsAsync(CancellationToken ct = default)
-        => GetAsync<BitbaseFuturesSymbol[]>("/fapi/market/v1/public/symbol/list", null, ct);
+    public Task<HttpResult<BitbaseFuturesSymbol>> GetFuturesSymbolAsync(string symbol, CancellationToken ct = default)
+        => GetAsync<BitbaseFuturesSymbol>("/openapi/fapi/trade/v2/public/symbol/detail",
+            new Parameters(ParameterSerializationSettings.Default) { { "symbol", symbol } }, ct);
 
     /// <inheritdoc />
     public Task<HttpResult<BitbaseFuturesSnapshot>> GetFuturesTickerAsync(string symbol, CancellationToken ct = default)
-        => GetAsync<BitbaseFuturesSnapshot>("/openapi/fapi/trade/v2/public/q/agg-ticker", symbol, ct);
+        => GetAsync<BitbaseFuturesSnapshot>("/openapi/fapi/trade/v2/public/q/agg-ticker",
+            new Parameters(ParameterSerializationSettings.Default) { { "symbol", symbol } }, ct);
 }
