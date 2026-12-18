@@ -8,6 +8,6 @@
     <RepositoryUrl>https://github.com/nils2525/Bitbase.Net</RepositoryUrl>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CryptoExchange.Net" Version="13.4.0" />
+    <PackageReference Include="CryptoExchange.Net" Version="13.9.0" />
   </ItemGroup>
 </Project>
